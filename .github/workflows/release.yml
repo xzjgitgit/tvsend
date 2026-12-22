@@ -23,11 +23,24 @@ jobs:
           distribution: temurin
           java-version: '17'
 
-      # GitHub 官方 runner 已预装 Android SDK 与 sdkmanager，无需第三方 setup-android action
+      # GitHub 官方 runner 已预装 Android SDK，显式定位 sdkmanager（不一定在 PATH 中）
       - name: Install Android SDK 34
         run: |
-          yes | sdkmanager --licenses > /dev/null 2>&1 || true
-          sdkmanager "platforms;android-34" "build-tools;34.0.0"
+          export ANDROID_HOME="${ANDROID_HOME:-/usr/local/lib/android/sdk}"
+          echo "ANDROID_HOME=$ANDROID_HOME"
+          SDKMANAGER=$(find "$ANDROID_HOME/cmdline-tools" -name sdkmanager -type f 2>/dev/null | head -1)
+          if [ -z "$SDKMANAGER" ]; then
+            SDKMANAGER=$(command -v sdkmanager 2>/dev/null || true)
+          fi
+          if [ -n "$SDKMANAGER" ]; then
+            echo "Using sdkmanager: $SDKMANAGER"
+            yes | "$SDKMANAGER" --licenses > /dev/null 2>&1 || true
+            "$SDKMANAGER" "platforms;android-34" "build-tools;34.0.0" || echo "SDK install non-zero; relying on preinstalled SDK"
+          else
+            echo "sdkmanager not found; relying on preinstalled SDK"
+          fi
+          echo "Installed platforms:"; ls "$ANDROID_HOME/platforms" 2>/dev/null || true
+          echo "Installed build-tools:"; ls "$ANDROID_HOME/build-tools" 2>/dev/null || true
 
       - name: Decode keystore
         env:
@@ -40,6 +53,8 @@ jobs:
           STORE_PASS: ${{ secrets.SIGNING_PASSWORD }}
           KEY_ALIAS: ${{ secrets.SIGNING_ALIAS }}
         run: |
+          export ANDROID_HOME="${ANDROID_HOME:-/usr/local/lib/android/sdk}"
+          export ANDROID_SDK_ROOT="$ANDROID_HOME"
           chmod +x ./gradlew
           ./gradlew assembleRelease --no-daemon \
             -PRELEASE_STORE_FILE="$RUNNER_TEMP/tvsend-release.jks" \
