@@ -23,11 +23,11 @@ jobs:
           distribution: temurin
           java-version: '17'
 
-      - name: Set up Android SDK
-        uses: android-actions/setup-android@v3
-
+      # GitHub 官方 runner 已预装 Android SDK 与 sdkmanager，无需第三方 setup-android action
       - name: Install Android SDK 34
-        run: sdkmanager "platforms;android-34" "build-tools;34.0.0"
+        run: |
+          yes | sdkmanager --licenses > /dev/null 2>&1 || true
+          sdkmanager "platforms;android-34" "build-tools;34.0.0"
 
       - name: Decode keystore
         env:
@@ -48,7 +48,13 @@ jobs:
             -PRELEASE_KEY_PASSWORD="$STORE_PASS"
 
       - name: Rename APK
-        run: cp app/build/outputs/apk/release/app-release.apk "TV快传-v1.0.0-release.apk"
+        run: |
+          APK="app/build/outputs/apk/release/app-release.apk"
+          if [ ! -f "$APK" ]; then
+            APK=$(find app/build/outputs/apk/release -name "*.apk" ! -name "*unsigned*" | head -1)
+          fi
+          cp "$APK" "TV快传-v1.0.0-release.apk"
+          echo "APK prepared: $(stat -c %s "TV快传-v1.0.0-release.apk") bytes"
 
       - name: Create Release
         uses: softprops/action-gh-release@v2
