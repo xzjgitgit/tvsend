@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="bg_page">#0B1220</color>
+    <color name="bg_panel">#16213A</color>
+    <color name="bg_card">#1E2C49</color>
+    <color name="bg_card_focus">#24456B</color>
+    <color name="accent">#4CC2FF</color>
+    <color name="accent_dark">#1D78B8</color>
+    <color name="danger">#FF6B6B</color>
+    <color name="text_primary">#F4F8FF</color>
+    <color name="text_secondary">#9CB0CC</color>
+    <color name="divider">#2A3A57</color>
+    <!-- 按钮：默认浅色背景 / 选中高亮背景 / 深色文字 -->
+    <color name="btn_normal">#31719D</color>
+    <color name="btn_focus">#4CC2FF</color>
+    <color name="btn_pressed">#1D78B8</color>
+    <color name="btn_text">#16213A</color>
+    <color name="btn_danger_normal">#31719D</color>
+    <color name="btn_danger_focus">#FF6B6B</color>
+    <color name="btn_danger_pressed">#C94B4B</color>
+    <color name="btn_danger_text">#7A1E1E</color>
+</resources>

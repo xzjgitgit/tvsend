@@ -1,0 +1,4 @@
+// 顶层构建脚本：仅声明插件，具体版本由 settings.gradle 的 pluginManagement 解析
+plugins {
+    id 'com.android.application' version '8.5.2' apply false
+}

@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">TV快传</string>
+    <string name="title_text">TV快传 1.0.0</string>
+    <string name="scan_title">扫码上传文件到电视</string>
+    <string name="upload_hint">手机或电脑扫描左侧二维码，也可在浏览器中输入上方地址。请确保设备与电视处于同一局域网。</string>
+    <string name="upload_path_hint">文件保存在：%1$s</string>
+    <string name="uploaded_title">已上传的文件</string>
+    <string name="delete_all">删除所有文件</string>
+    <string name="open">打开</string>
+    <string name="delete">删除</string>
+    <string name="empty_hint">暂无文件，扫码上传一个吧</string>
+    <string name="installed">已安装</string>
+    <string name="not_installed">待安装</string>
+    <string name="file_meta">%1$s  ·  %2$s  ·  %3$s</string>
+    <string name="toast_uploaded">已收到文件：%1$s</string>
+    <string name="toast_deleted">已删除 %1$d 个文件</string>
+    <string name="toast_delete_failed">删除失败</string>
+    <string name="toast_no_installer">未找到系统安装器</string>
+    <string name="toast_no_opener">未找到可打开此文件的应用</string>
+    <string name="toast_need_install_permission">请先允许 TV快传 安装未知应用</string>
+    <string name="toast_app_not_installed">应用尚未安装，将调用系统安装器</string>
+    <string name="toast_no_network">未获取到局域网 IP，请连接 Wi-Fi 或网线</string>
+    <string name="server_failed">局域网服务启动失败，请检查端口占用</string>
+    <string name="confirm_delete_all_title">删除所有文件</string>
+    <string name="confirm_delete_all_message">确定删除列表中的全部文件吗？此操作不可恢复。</string>
+    <string name="confirm_delete_one_title">删除文件</string>
+    <string name="confirm_delete_one_message">确定删除 %1$s 吗？此操作不可恢复。</string>
+    <string name="confirm_cancel">取消</string>
+    <string name="confirm_delete">删除</string>
+</resources>
