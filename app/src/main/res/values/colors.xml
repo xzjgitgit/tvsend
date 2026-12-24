@@ -19,4 +19,10 @@
     <color name="btn_danger_focus">#FF6B6B</color>
     <color name="btn_danger_pressed">#C94B4B</color>
     <color name="btn_danger_text">#7A1E1E</color>
+    <!-- 文件管理器（当贝风格） -->
+    <color name="fm_bg">#302DAD</color>
+    <color name="fm_preview_bg">#0C0B2A</color>
+    <color name="fm_text">#F4F6FF</color>
+    <color name="fm_text_sub">#C8CDF0</color>
+    <color name="fm_divider">#7A7C84</color>
 </resources>

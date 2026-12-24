@@ -1,0 +1,58 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/fmRoot"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/fm_bg">
+
+    <!-- 设备选择页 -->
+    <include
+        android:id="@+id/fmPageDevices"
+        layout="@layout/fm_page_devices" />
+
+    <!-- 分类选择页 -->
+    <include
+        android:id="@+id/fmPageCategory"
+        layout="@layout/fm_page_category"
+        android:visibility="gone" />
+
+    <!-- 文件列表页 -->
+    <include
+        android:id="@+id/fmPageList"
+        layout="@layout/fm_page_list"
+        android:visibility="gone" />
+
+    <!-- 操作菜单弹窗 -->
+    <FrameLayout
+        android:id="@+id/fmMenuOverlay"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:visibility="gone">
+
+        <View
+            android:id="@+id/fmMenuDim"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:background="#99000000" />
+
+        <LinearLayout
+            android:id="@+id/fmMenuPanel"
+            android:layout_width="240dp"
+            android:layout_height="wrap_content"
+            android:layout_gravity="center"
+            android:background="@drawable/fm_bg_menu_panel"
+            android:orientation="vertical"
+            android:padding="0dp">
+
+            <ListView
+                android:id="@+id/fmMenuGrid"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:divider="@null"
+                android:dividerHeight="0dp"
+                android:listSelector="@android:color/transparent"
+                android:scrollbars="none" />
+        </LinearLayout>
+    </FrameLayout>
+
+</FrameLayout>

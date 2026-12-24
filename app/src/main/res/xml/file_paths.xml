@@ -4,4 +4,11 @@
     <external-files-path
         name="uploads"
         path="Download/" />
+    <!-- 文件管理器：本地磁盘 / U盘 / logofs 下的文件需要授权打开 -->
+    <external-path
+        name="external"
+        path="." />
+    <root-path
+        name="root"
+        path="/" />
 </paths>

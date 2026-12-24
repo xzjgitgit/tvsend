@@ -3,6 +3,7 @@ package com.tvsend.app.ui;
 import android.app.Activity;
 import android.app.AlertDialog;
 import android.content.DialogInterface;
+import android.content.Intent;
 import android.graphics.Bitmap;
 import android.os.Bundle;
 import android.os.Handler;
@@ -20,6 +21,7 @@ import androidx.recyclerview.widget.RecyclerView;
 import com.tvsend.app.R;
 import com.tvsend.app.model.UploadedFile;
 import com.tvsend.app.server.UploadServer;
+import com.tvsend.app.util.DialogImeUtil;
 import com.tvsend.app.util.FileRepository;
 import com.tvsend.app.util.NetworkUtil;
 import com.tvsend.app.util.QrCodeUtil;
@@ -43,6 +45,7 @@ public final class MainActivity extends Activity
     private FileAdapter adapter;
     private TextView emptyText;
     private Button deleteAllButton;
+    private Button fileManagerButton;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -55,6 +58,7 @@ public final class MainActivity extends Activity
         TextView pathText = findViewById(R.id.pathText);
         emptyText = findViewById(R.id.emptyText);
         deleteAllButton = findViewById(R.id.deleteAllButton);
+        fileManagerButton = findViewById(R.id.fileManagerButton);
         RecyclerView recyclerView = findViewById(R.id.fileList);
 
         String uploadPath = repository.getUploadDir().getAbsolutePath();
@@ -98,6 +102,14 @@ public final class MainActivity extends Activity
 
         // 从“删除所有文件”按钮按“下”进入列表时，焦点直接落到第一行的“打开”按钮
         deleteAllButton.setNextFocusDownId(R.id.openButton);
+
+        // 文件管理入口
+        fileManagerButton.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                startActivity(new Intent(MainActivity.this, FileManagerActivity.class));
+            }
+        });
 
         server = new UploadServer(repository.getUploadDir(), this);
         if (!server.start(PORT)) {
@@ -177,7 +189,7 @@ public final class MainActivity extends Activity
     }
 
     /** 删除确认弹窗，默认聚焦“取消”，避免遥控器误删。 */
-    private void showConfirmDialog(int titleRes, String message, Runnable onConfirm) {
+    private void showConfirmDialog(int titleRes, String message, final Runnable onConfirm) {
         AlertDialog dialog = new AlertDialog.Builder(this)
                 .setTitle(titleRes)
                 .setMessage(message)
@@ -190,6 +202,7 @@ public final class MainActivity extends Activity
                             }
                         })
                 .show();
+        DialogImeUtil.attachDismissCleanup(dialog, getWindow().getDecorView());
         Button cancelButton = dialog.getButton(DialogInterface.BUTTON_NEGATIVE);
         if (cancelButton != null) {
             cancelButton.requestFocus();

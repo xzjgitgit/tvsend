@@ -1,0 +1,58 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 文件项：图标在卡片背景内，文件名在背景外，保证选中时文字完整可见 -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/fmFileItem"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="vertical">
+
+    <FrameLayout
+        android:id="@+id/fmFileCard"
+        android:layout_width="match_parent"
+        android:layout_height="100dp"
+        android:background="@drawable/fm_bg_card_normal">
+
+        <ImageView
+            android:id="@+id/fmFileThumb"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:scaleType="centerCrop"
+            android:visibility="gone" />
+
+        <ImageView
+            android:id="@+id/fmFileIcon"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="center"
+            android:src="@drawable/fm_ic_folder" />
+
+        <View
+            android:id="@+id/fmFileFocusBorder"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:background="@drawable/fm_focus_border"
+            android:visibility="gone" />
+
+        <View
+            android:id="@+id/fmFileCheck"
+            android:layout_width="16.5dp"
+            android:layout_height="16.5dp"
+            android:layout_gravity="top|end"
+            android:layout_marginTop="4dp"
+            android:layout_marginRight="4dp"
+            android:background="@drawable/fm_bg_check_unchecked"
+            android:visibility="gone" />
+    </FrameLayout>
+
+    <TextView
+        android:id="@+id/fmFileName"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="2dp"
+        android:ellipsize="end"
+        android:gravity="center"
+        android:maxLines="1"
+        android:textColor="@color/fm_text"
+        android:textSize="18sp" />
+
+</LinearLayout>

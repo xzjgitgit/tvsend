@@ -68,20 +68,22 @@ jobs:
           if [ ! -f "$APK" ]; then
             APK=$(find app/build/outputs/apk/release -name "*.apk" ! -name "*unsigned*" | head -1)
           fi
-          cp "$APK" "TVQuickSend-v1.0.0-release.apk"
-          echo "APK prepared: $(stat -c %s "TVQuickSend-v1.0.0-release.apk") bytes"
+          TAG="${GITHUB_REF_NAME:-v1.0.0}"
+          cp "$APK" "TVQuickSend-${TAG}-release.apk"
+          echo "APK prepared: $(stat -c %s "TVQuickSend-${TAG}-release.apk") bytes"
 
-      # 删除之前构建遗留的旧附件（如中文名被过滤的 TV.-v1.0.0-release.apk）
+      # 删除当前 Release 之前构建遗留的旧附件
       - name: Clean old release assets
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          gh release view v1.0.0 --json assets --jq '.assets[].name' 2>/dev/null | while read -r asset; do
-            gh release delete-asset v1.0.0 "$asset" --yes || true
+          TAG="${GITHUB_REF_NAME:-v1.0.0}"
+          gh release view "$TAG" --json assets --jq '.assets[].name' 2>/dev/null | while read -r asset; do
+            gh release delete-asset "$TAG" "$asset" --yes || true
           done
 
       - name: Create Release
         uses: softprops/action-gh-release@v2
         with:
-          files: TVQuickSend-v1.0.0-release.apk
+          files: TVQuickSend-${{ github.ref_name }}-release.apk
           generate_release_notes: true

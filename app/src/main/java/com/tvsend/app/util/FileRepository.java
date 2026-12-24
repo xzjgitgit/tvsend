@@ -156,7 +156,12 @@ public final class FileRepository {
                     : Uri.fromFile(file);
             Intent intent = new Intent(Intent.ACTION_VIEW);
             intent.setDataAndType(uri, mime);
-            intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_ACTIVITY_NEW_TASK);
+            intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+            if (intent.resolveActivity(activity.getPackageManager()) == null) {
+                Toast.makeText(activity, R.string.toast_no_opener, Toast.LENGTH_SHORT).show();
+                return;
+            }
+            intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
 
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
                 for (ResolveInfo info : activity.getPackageManager()

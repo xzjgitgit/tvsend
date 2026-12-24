@@ -51,6 +51,16 @@
             </intent-filter>
         </activity>
 
+        <activity
+            android:name=".ui.FileManagerActivity"
+            android:exported="false"
+            android:screenOrientation="landscape" />
+
+        <activity
+            android:name=".ui.FmImagePreviewActivity"
+            android:exported="false"
+            android:screenOrientation="landscape" />
+
         <provider
             android:name="androidx.core.content.FileProvider"
             android:authorities="${applicationId}.fileprovider"

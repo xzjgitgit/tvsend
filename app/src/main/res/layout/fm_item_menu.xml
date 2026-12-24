@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/fmMenuItem"
+    android:layout_width="match_parent"
+    android:layout_height="64dp"
+    android:background="@drawable/fm_bg_menu_item"
+    android:gravity="center_vertical"
+    android:orientation="horizontal"
+    android:paddingLeft="12dp"
+    android:paddingRight="12dp">
+
+    <ImageView
+        android:id="@+id/fmMenuIcon"
+        android:layout_width="30dp"
+        android:layout_height="30dp"
+        android:src="@drawable/fm_ic_menu_copy" />
+
+    <TextView
+        android:id="@+id/fmMenuLabel"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginLeft="20dp"
+        android:textColor="@color/fm_text"
+        android:textSize="22sp" />
+</LinearLayout>
