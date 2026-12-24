@@ -132,7 +132,7 @@ public final class WebPage {
 
                   <div class="card">
                     <h2 class="section-title">已上传文件</h2>
-                    <p class="section-sub">与电视端列表同步，删除会同时移除电视上的文件</p>
+                    <p class="section-sub">与电视端自动同步，删除会同时移除电视上的文件</p>
                     <div id="fileList"><div class="empty">加载中…</div></div>
                   </div>
                 </div>
@@ -145,6 +145,9 @@ public final class WebPage {
                   const fileList = document.getElementById('fileList');
                   const MAX_FILE = 500 * 1048576;
                   let uploading = false;
+                  let lastListKey = null;
+                  let hasLoaded = false;
+                  let loadSeq = 0;
 
                   function setMsg(text, kind) {
                     msg.textContent = text;
@@ -164,42 +167,56 @@ public final class WebPage {
                          + ' ' + p(d.getHours()) + ':' + p(d.getMinutes());
                   }
 
-                  function loadFiles() {
-                    fetch('/list').then(r => r.json()).then(data => {
-                      fileList.innerHTML = '';
+                  function renderFiles(files) {
+                    fileList.innerHTML = '';
+                    if (!files.length) {
+                      const empty = document.createElement('div');
+                      empty.className = 'empty';
+                      empty.textContent = '暂无已上传文件';
+                      fileList.appendChild(empty);
+                      return;
+                    }
+                    files.forEach(f => {
+                      const row = document.createElement('div');
+                      row.className = 'frow';
+                      const info = document.createElement('div');
+                      info.className = 'finfo';
+                      const name = document.createElement('div');
+                      name.className = 'fname';
+                      name.textContent = f.name;
+                      name.title = f.name;
+                      const meta = document.createElement('div');
+                      meta.className = 'fmeta';
+                      meta.textContent = fmtSize(f.size) + ' · ' + fmtTime(f.time);
+                      info.appendChild(name);
+                      info.appendChild(meta);
+                      const del = document.createElement('button');
+                      del.className = 'del';
+                      del.type = 'button';
+                      del.textContent = '删除';
+                      del.onclick = () => removeFile(f.name);
+                      row.appendChild(info);
+                      row.appendChild(del);
+                      fileList.appendChild(row);
+                    });
+                  }
+
+                  // 电视端删除/改名/删除所有文件后，页面通过轮询自动同步；
+                  // 列表未变化时跳过重绘，避免按钮闪烁或焦点丢失。
+                  function loadFiles(force) {
+                    const seq = ++loadSeq;
+                    fetch('/list', { cache: 'no-store' }).then(r => r.json()).then(data => {
+                      if (seq !== loadSeq) return;
                       const files = (data.ok && data.files) ? data.files : [];
-                      if (!files.length) {
-                        const empty = document.createElement('div');
-                        empty.className = 'empty';
-                        empty.textContent = '暂无已上传文件';
-                        fileList.appendChild(empty);
-                        return;
-                      }
-                      files.forEach(f => {
-                        const row = document.createElement('div');
-                        row.className = 'frow';
-                        const info = document.createElement('div');
-                        info.className = 'finfo';
-                        const name = document.createElement('div');
-                        name.className = 'fname';
-                        name.textContent = f.name;
-                        name.title = f.name;
-                        const meta = document.createElement('div');
-                        meta.className = 'fmeta';
-                        meta.textContent = fmtSize(f.size) + ' · ' + fmtTime(f.time);
-                        info.appendChild(name);
-                        info.appendChild(meta);
-                        const del = document.createElement('button');
-                        del.className = 'del';
-                        del.type = 'button';
-                        del.textContent = '删除';
-                        del.onclick = () => removeFile(f.name);
-                        row.appendChild(info);
-                        row.appendChild(del);
-                        fileList.appendChild(row);
-                      });
+                      const key = JSON.stringify(files.map(f => [f.name, f.size, f.time]));
+                      if (!force && hasLoaded && key === lastListKey) return;
+                      lastListKey = key;
+                      hasLoaded = true;
+                      renderFiles(files);
                     }).catch(() => {
-                      fileList.innerHTML = '<div class="empty">文件列表加载失败</div>';
+                      if (!hasLoaded) {
+                        fileList.innerHTML = '<div class="empty">文件列表加载失败</div>';
+                      }
                     });
                   }
 
@@ -209,7 +226,7 @@ public final class WebPage {
                       .then(r => r.json()).then(data => {
                         if (data.ok) {
                           setMsg('已删除 ' + name, 'ok');
-                          loadFiles();
+                          loadFiles(true);
                         } else {
                           setMsg('删除失败：' + (data.message || '未知错误'), 'err');
                         }
@@ -244,7 +261,7 @@ public final class WebPage {
                         setMsg(isApk
                           ? '上传成功！电视端将自动打开安装器，请在电视上确认安装。'
                           : '上传成功！文件已保存到电视，可在文件列表中查看。', 'ok');
-                        loadFiles();
+                        loadFiles(true);
                       } else {
                         setMsg('上传失败：' + (data.message || '服务器返回 ' + xhr.status), 'err');
                       }
@@ -269,7 +286,12 @@ public final class WebPage {
                     upload(e.dataTransfer.files[0]);
                   };
 
-                  loadFiles();
+                  loadFiles(true);
+                  setInterval(() => { if (!document.hidden) loadFiles(false); }, 2000);
+                  window.addEventListener('focus', () => loadFiles(false));
+                  document.addEventListener('visibilitychange', () => {
+                    if (!document.hidden) loadFiles(false);
+                  });
                 </script>
                 </body>
                 </html>

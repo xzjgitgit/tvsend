@@ -499,6 +499,7 @@ public final class UploadServer {
         String head = "HTTP/1.1 " + code + " " + reason + "\r\n"
                 + "Content-Type: " + type + "\r\n"
                 + "Content-Length: " + body.length + "\r\n"
+                + "Cache-Control: no-store\r\n"
                 + "Connection: close\r\n"
                 + "Access-Control-Allow-Origin: *\r\n\r\n";
         out.write(head.getBytes(StandardCharsets.ISO_8859_1));
