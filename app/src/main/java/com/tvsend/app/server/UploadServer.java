@@ -155,6 +155,12 @@ public final class UploadServer {
                 return;
             }
 
+            // 删除所有文件：POST /delete-all，与电视端「删除所有文件」行为一致
+            if ("POST".equals(method) && "/delete-all".equals(path)) {
+                handleDeleteAll(out);
+                return;
+            }
+
             // 删除文件：POST /delete?name=xxx，name 需 URL 编码
             if ("POST".equals(method) && path.startsWith("/delete")) {
                 handleDelete(out, path);
@@ -368,6 +374,30 @@ public final class UploadServer {
         } else {
             send(out, 404, "application/json; charset=utf-8", json(false, "文件不存在或删除失败"));
         }
+    }
+
+    /** 删除上传目录下全部普通文件（保留子目录），并通知电视端同步列表。 */
+    private void handleDeleteAll(OutputStream out) throws IOException {
+        File[] files = uploadDir.listFiles(new FilenameFilter() {
+            @Override
+            public boolean accept(File dir, String name) {
+                return !new File(dir, name).isDirectory();
+            }
+        });
+        int count = 0;
+        if (files != null) {
+            for (File file : files) {
+                if (file.isFile() && file.delete()) {
+                    count++;
+                }
+            }
+        }
+        Log.i(TAG, "delete all -> " + count);
+        if (count > 0) {
+            callback.onFilesChanged();
+        }
+        send(out, 200, "application/json; charset=utf-8",
+                "{\"ok\":true,\"count\":" + count + "}");
     }
 
     /** 返回上传目录下的文件列表 JSON，按修改时间倒序，与电视端一致。 */

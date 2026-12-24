@@ -46,6 +46,7 @@ public final class MainActivity extends Activity
     private TextView emptyText;
     private Button deleteAllButton;
     private Button fileManagerButton;
+    private boolean focusFirstOnResume = false;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -79,6 +80,8 @@ public final class MainActivity extends Activity
 
         adapter = new FileAdapter(this);
         recyclerView.setLayoutManager(new LinearLayoutManager(this));
+        recyclerView.setItemAnimator(null);
+        recyclerView.setFocusable(false);
         recyclerView.setAdapter(adapter);
 
         deleteAllButton.setOnClickListener(new View.OnClickListener() {
@@ -117,7 +120,17 @@ public final class MainActivity extends Activity
         }
 
         refreshFiles();
-        requestInitialFocus(recyclerView);
+        focusFirstOpenButton(recyclerView);
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        // 上传 APK 会调起系统安装器，返回后再次把焦点落到最新上传文件的“打开”按钮
+        if (focusFirstOnResume) {
+            focusFirstOnResume = false;
+            focusFirstOpenButton(findViewById(R.id.fileList));
+        }
     }
 
     @Override
@@ -134,6 +147,8 @@ public final class MainActivity extends Activity
             @Override
             public void run() {
                 refreshFiles();
+                focusFirstOnResume = true;
+                focusFirstOpenButton(findViewById(R.id.fileList));
                 Toast.makeText(MainActivity.this,
                         getString(R.string.toast_uploaded, name),
                         Toast.LENGTH_SHORT).show();
@@ -222,28 +237,37 @@ public final class MainActivity extends Activity
         emptyText.setVisibility(files.isEmpty() ? View.VISIBLE : View.GONE);
     }
 
-    /** 遥控器进入页面时默认聚焦到列表第一个“打开”按钮。 */
-    private void requestInitialFocus(final RecyclerView recyclerView) {
+    /** 聚焦到列表第一项（最新上传文件）的“打开”按钮；等布局完成后再取首项，避免聚焦到旧行。 */
+    private void focusFirstOpenButton(final RecyclerView recyclerView) {
+        if (recyclerView == null) {
+            return;
+        }
         recyclerView.getViewTreeObserver().addOnGlobalLayoutListener(
                 new ViewTreeObserver.OnGlobalLayoutListener() {
                     @Override
                     public void onGlobalLayout() {
-                        // 列表项尚未渲染时保持监听，渲染完成后再聚焦，避免误落到“删除所有文件”
-                        if (recyclerView.getChildCount() == 0) {
-                            return;
+                        if (tryFocusFirstOpenButton(recyclerView)) {
+                            recyclerView.getViewTreeObserver()
+                                    .removeOnGlobalLayoutListener(this);
                         }
-                        recyclerView.getViewTreeObserver()
-                                .removeOnGlobalLayoutListener(this);
-                        View first = recyclerView.getChildAt(0);
-                        if (first != null) {
-                            View openButton = first.findViewById(R.id.openButton);
-                            if (openButton != null) {
-                                openButton.requestFocus();
-                                return;
-                            }
-                        }
-                        deleteAllButton.requestFocus();
                     }
                 });
+    }
+
+    private static boolean tryFocusFirstOpenButton(RecyclerView recyclerView) {
+        if (recyclerView.getChildCount() == 0) {
+            return false;
+        }
+        View first = recyclerView.getChildAt(0);
+        View openButton = first != null ? first.findViewById(R.id.openButton) : null;
+        if (openButton == null) {
+            return false;
+        }
+        recyclerView.clearFocus();
+        openButton.setFocusableInTouchMode(true);
+        if (!openButton.requestFocus()) {
+            openButton.requestFocusFromTouch();
+        }
+        return true;
     }
 }

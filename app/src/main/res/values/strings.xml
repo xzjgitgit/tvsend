@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">TV快传</string>
-    <string name="title_text">TV快传 1.1.1</string>
+    <string name="title_text">TV快传 1.1.2</string>
     <string name="scan_title">扫码上传文件到电视</string>
     <string name="upload_hint">手机或电脑扫描左侧二维码，也可在浏览器中输入上方地址。请确保设备与电视处于同一局域网。</string>
     <string name="upload_path_hint">文件保存在：%1$s</string>

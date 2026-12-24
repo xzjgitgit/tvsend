@@ -92,6 +92,8 @@ public final class FileManagerActivity extends Activity {
     private int listSel = 0;
     /** 当前视窗首行索引（始终为 COLUMNS_LIST 的整数倍，自主维护，不依赖 GridView 极限滚动值） */
     private int listFirst = 0;
+    /** 导航序号：进入新目录时自增，用于让旧目录挂起的定位回调失效 */
+    private int navToken = 0;
 
     // 多选 / 剪贴板
     private boolean multiSelect = false;
@@ -118,6 +120,8 @@ public final class FileManagerActivity extends Activity {
     private AlertDialog nameDialog;
     private EditText nameInput;
     private boolean nameCreateFolder = false;
+    private String nameOriginal = "";
+    private boolean renameTargetIsDir = false;
     /** 第一次返回只收起软键盘、保留弹窗与输入光标；第二次返回才关闭弹窗 */
     private boolean nameKeyboardHidden = false;
 
@@ -417,6 +421,7 @@ public final class FileManagerActivity extends Activity {
 
     private void openCategory(int category) {
         pushState();
+        final int token = ++navToken;
         currentCategory = category;
         // 统一使用进入设备时锁定的根目录，绝不按"当前设备对象"临时取，避免串到别的设备
         File root = currentRoot != null ? currentRoot
@@ -435,6 +440,9 @@ public final class FileManagerActivity extends Activity {
         fileGrid.post(new Runnable() {
             @Override
             public void run() {
+                if (token != navToken) {
+                    return;
+                }
                 listFirst = 0;
                 fileGrid.setSelectionFromTop(0, 0);
                 fileAdapter.setSelected(0);
@@ -444,6 +452,7 @@ public final class FileManagerActivity extends Activity {
 
     private void openFolder(File folder) {
         pushState();
+        final int token = ++navToken;
         currentDir = folder;
         currentCategory = FileManagerUtil.CAT_ALL;
         files.clear();
@@ -454,6 +463,9 @@ public final class FileManagerActivity extends Activity {
         fileGrid.post(new Runnable() {
             @Override
             public void run() {
+                if (token != navToken) {
+                    return;
+                }
                 listFirst = 0;
                 fileGrid.setSelectionFromTop(0, 0);
                 fileAdapter.setSelected(0);
@@ -502,6 +514,7 @@ public final class FileManagerActivity extends Activity {
         int deviceSel;
         int catSel;
         int listSel;
+        int listFirst;
     }
 
     private void pushState() {
@@ -514,6 +527,7 @@ public final class FileManagerActivity extends Activity {
         s.deviceSel = deviceSel;
         s.catSel = catSel;
         s.listSel = listSel;
+        s.listFirst = listFirst;
         backStack.add(s);
     }
 
@@ -523,6 +537,8 @@ public final class FileManagerActivity extends Activity {
             return;
         }
         PageState s = backStack.remove(backStack.size() - 1);
+        // 使进入目录时挂起的定位回调失效，避免返回后被它重置到第一行
+        navToken++;
         currentDevice = s.device;
         currentRoot = s.root;
         currentCategory = s.category;
@@ -530,6 +546,7 @@ public final class FileManagerActivity extends Activity {
         deviceSel = s.deviceSel;
         catSel = s.catSel;
         listSel = s.listSel;
+        listFirst = s.listFirst;
         showPage(s.page);
         if (s.page == PAGE_DEVICES) {
             refreshDevices();
@@ -569,8 +586,32 @@ public final class FileManagerActivity extends Activity {
         } else if (selRow > firstRow + VISIBLE_ROWS - 1) {
             listFirst = Math.max(0, (selRow - VISIBLE_ROWS + 1) * columns);
         }
-        fileGrid.setSelectionFromTop(listFirst, 0);
         refreshList();
+        restoreListPosition();
+    }
+
+    /** 在 Adapter 重绘与 GridView 布局稳定之后恢复进入前的 3 行滚动位置与焦点白框。
+     *  notifyDataSetChanged / setVerticalSpacing 会触发重新布局，故先 post 到队列尾部定位，
+     *  再 post 一次兜底，避免返回目录时位置被重置到第一行、白框落在视窗外。 */
+    private void restoreListPosition() {
+        if (files.isEmpty()) {
+            return;
+        }
+        final int first = Math.max(0, listFirst);
+        fileGrid.post(new Runnable() {
+            @Override
+            public void run() {
+                fileGrid.setSelectionFromTop(first, 0);
+                applyListSelection();
+                fileGrid.post(new Runnable() {
+                    @Override
+                    public void run() {
+                        fileGrid.setSelectionFromTop(first, 0);
+                        applyListSelection();
+                    }
+                });
+            }
+        });
     }
 
     private void navigateUp() {
@@ -762,10 +803,9 @@ public final class FileManagerActivity extends Activity {
     @Override
     protected void onResume() {
         super.onResume();
-        // 从图片预览页返回后恢复原来的 3 行滚动位置和焦点
+        // 从图片预览页/外部应用返回后恢复原来的 3 行滚动位置和焦点
         if (currentPage == PAGE_LIST && !files.isEmpty()) {
-            fileGrid.setSelectionFromTop(listFirst, 0);
-            applyListSelection();
+            restoreListPosition();
         }
     }
 
@@ -1132,19 +1172,43 @@ public final class FileManagerActivity extends Activity {
         }
         final EditText input = nameInput;
         final AlertDialog dialog = nameDialog;
-        input.setText("");
-        input.setHint(nameCreateFolder ? R.string.fm_new_folder_hint : R.string.fm_input_name);
+        final String originalName;
+        if (nameCreateFolder) {
+            originalName = "";
+            nameOriginal = "";
+            renameTargetIsDir = true;
+            input.setText("");
+            input.setHint(R.string.fm_new_folder_hint);
+        } else {
+            List<File> targets = targetFiles();
+            originalName = targets.isEmpty() ? "" : targets.get(0).getName();
+            nameOriginal = originalName;
+            renameTargetIsDir = !targets.isEmpty() && targets.get(0).isDirectory();
+            input.setText(originalName);
+            input.setHint(R.string.fm_input_name);
+            selectRenameBaseName(input, originalName, renameTargetIsDir);
+        }
         dialog.setTitle(nameCreateFolder ? R.string.fm_menu_new : R.string.fm_menu_rename);
         dialog.show();
-        // 窗口首帧就绪后主动唤起软键盘
+        // 窗口首帧就绪后确认选区并主动唤起软键盘
         input.post(new Runnable() {
             @Override
             public void run() {
                 if (nameDialog == dialog && !nameKeyboardHidden) {
+                    if (!nameCreateFolder && originalName.equals(input.getText().toString())) {
+                        selectRenameBaseName(input, originalName, renameTargetIsDir);
+                    }
                     DialogImeUtil.showKeyboardForced(input);
                 }
             }
         });
+    }
+
+    /** 重命名默认只选中文件主名，保留扩展名；文件夹、无扩展名及点开头文件全选。 */
+    private static void selectRenameBaseName(EditText input, String original, boolean isDirectory) {
+        int dot = original.lastIndexOf('.');
+        int end = (!isDirectory && dot > 0) ? dot : original.length();
+        input.setSelection(0, end);
     }
 
     private void createNameDialog() {
@@ -1194,7 +1258,9 @@ public final class FileManagerActivity extends Activity {
                             ok = currentDir != null && new File(currentDir, name).mkdirs();
                         } else {
                             List<File> targets = targetFiles();
-                            ok = !targets.isEmpty() && FileManagerUtil.rename(targets.get(0), name);
+                            ok = !targets.isEmpty()
+                                    && (name.equals(nameOriginal)
+                                            || FileManagerUtil.rename(targets.get(0), name));
                         }
                         Toast.makeText(FileManagerActivity.this,
                                 ok ? (create ? R.string.fm_toast_created : R.string.fm_toast_renamed)

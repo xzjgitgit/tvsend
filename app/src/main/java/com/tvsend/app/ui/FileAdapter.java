@@ -10,6 +10,7 @@ import android.widget.LinearLayout;
 import android.widget.TextView;
 
 import androidx.annotation.NonNull;
+import androidx.recyclerview.widget.DiffUtil;
 import androidx.recyclerview.widget.RecyclerView;
 
 import com.tvsend.app.R;
@@ -38,10 +39,39 @@ public final class FileAdapter extends RecyclerView.Adapter<FileAdapter.ViewHold
         this.listener = listener;
     }
 
-    public void submit(List<UploadedFile> newItems) {
+    /** 增量更新列表，避免全量 notifyDataSetChanged 重建 ViewHolder 导致遥控器焦点丢失。 */
+    public void submit(final List<UploadedFile> newItems) {
+        final List<UploadedFile> oldItems = new ArrayList<>(items);
         items.clear();
         items.addAll(newItems);
-        notifyDataSetChanged();
+        DiffUtil.DiffResult result = DiffUtil.calculateDiff(new DiffUtil.Callback() {
+            @Override
+            public int getOldListSize() {
+                return oldItems.size();
+            }
+
+            @Override
+            public int getNewListSize() {
+                return items.size();
+            }
+
+            @Override
+            public boolean areItemsTheSame(int oldPos, int newPos) {
+                return oldItems.get(oldPos).getFile().getPath()
+                        .equals(items.get(newPos).getFile().getPath());
+            }
+
+            @Override
+            public boolean areContentsTheSame(int oldPos, int newPos) {
+                UploadedFile a = oldItems.get(oldPos);
+                UploadedFile b = items.get(newPos);
+                return a.getSize() == b.getSize()
+                        && a.getLastModified() == b.getLastModified()
+                        && a.isInstalled() == b.isInstalled()
+                        && a.getVersionCode() == b.getVersionCode();
+            }
+        });
+        result.dispatchUpdatesTo(this);
     }
 
     @NonNull

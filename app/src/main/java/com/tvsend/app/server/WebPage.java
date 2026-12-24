@@ -26,6 +26,7 @@ public final class WebPage {
                     --muted: #9cb0cc;
                     --accent: #4cc2ff;
                     --danger: #ff6b6b;
+                    --ok: #6ee7b7;
                   }
                   * { box-sizing: border-box; }
                   body {
@@ -82,9 +83,11 @@ public final class WebPage {
                              background: linear-gradient(90deg, #4cc2ff, #6ee7b7); transition: width .15s; }
                   .tips { margin-top: 14px; color: var(--muted); font-size: 13px; line-height: 1.7; }
                   .msg { margin-top: 10px; min-height: 22px; font-size: 14px; color: var(--muted); }
-                  .msg.ok { color: #6ee7b7; }
+                  .msg.ok { color: var(--ok); }
                   .msg.err { color: var(--danger); }
-                  .section-title { margin: 0 0 4px; font-size: 17px; font-weight: 600; }
+                  .section-head { display: flex; align-items: center; justify-content: space-between;
+                                  gap: 12px; margin-bottom: 4px; }
+                  .section-title { margin: 0; font-size: 17px; font-weight: 600; }
                   .section-sub { margin: 0 0 16px; color: var(--muted); font-size: 13px; }
                   .frow { display: flex; align-items: center; gap: 12px; padding: 14px 0;
                           border-top: 1px solid var(--line); }
@@ -96,6 +99,12 @@ public final class WebPage {
                   button.del { background: transparent; color: var(--danger);
                                border: 1px solid var(--danger); padding: 8px 16px; font-size: 13px; }
                   button.del:hover { background: var(--danger); color: #1a0e12; }
+                  button.del-all { background: transparent; color: var(--danger);
+                                   border: 1px solid var(--danger); padding: 8px 14px;
+                                   font-size: 13px; white-space: nowrap; }
+                  button.del-all:hover:not(:disabled) { background: var(--danger); color: #1a0e12; }
+                  button.del-all:disabled { opacity: .45; color: var(--muted);
+                                            border-color: var(--muted); cursor: not-allowed; }
                   .empty { padding: 22px 0; text-align: center; color: var(--muted); font-size: 14px; }
                   input[type=file] { display: none; }
                   @media (max-width: 480px) {
@@ -131,7 +140,10 @@ public final class WebPage {
                   </div>
 
                   <div class="card">
-                    <h2 class="section-title">已上传文件</h2>
+                    <div class="section-head">
+                      <h2 class="section-title">已上传文件</h2>
+                      <button type="button" class="del-all" id="deleteAllButton">删除所有文件</button>
+                    </div>
                     <p class="section-sub">与电视端自动同步，删除会同时移除电视上的文件</p>
                     <div id="fileList"><div class="empty">加载中…</div></div>
                   </div>
@@ -143,15 +155,19 @@ public final class WebPage {
                   const progress = document.getElementById('progress');
                   const msg = document.getElementById('msg');
                   const fileList = document.getElementById('fileList');
+                  const deleteAllButton = document.getElementById('deleteAllButton');
                   const MAX_FILE = 500 * 1048576;
                   let uploading = false;
                   let lastListKey = null;
+                  let lastNames = [];
+                  let notice = null;
                   let hasLoaded = false;
                   let loadSeq = 0;
 
-                  function setMsg(text, kind) {
+                  function setMsg(text, kind, noticeObj) {
                     msg.textContent = text;
                     msg.className = 'msg' + (kind ? ' ' + kind : '');
+                    notice = noticeObj || null;
                   }
 
                   function fmtSize(n) {
@@ -168,6 +184,7 @@ public final class WebPage {
                   }
 
                   function renderFiles(files) {
+                    deleteAllButton.disabled = !files.length;
                     fileList.innerHTML = '';
                     if (!files.length) {
                       const empty = document.createElement('div');
@@ -201,6 +218,37 @@ public final class WebPage {
                     });
                   }
 
+                  // 列表变化时，同步处理「上传成功」等过时提示，避免电视端删除后仍显示旧文案；
+                  // 所有成功/同步类提示统一使用 ok 绿色，与「上传成功」保持一致。
+                  function syncNotice(files) {
+                    const names = files.map(f => f.name);
+                    if (notice && notice.type === 'deletedAll') {
+                      notice = null;
+                      lastNames = names;
+                      return;
+                    }
+                    const nameSet = new Set(names);
+                    const lastSet = new Set(lastNames);
+                    const removed = lastNames.filter(n => !nameSet.has(n));
+                    const added = names.filter(n => !lastSet.has(n));
+                    const renamed = removed.length > 0 && added.length === removed.length;
+                    if (notice && notice.type === 'uploaded' && !nameSet.has(notice.name)) {
+                      setMsg((renamed ? '电视端已更新「' : '电视端已删除「') + notice.name
+                        + '」，列表已同步', 'ok');
+                    } else if (notice && notice.type === 'deleted') {
+                      notice = null;
+                    } else if (removed.length > 0 && !msg.classList.contains('err')) {
+                      if (renamed) {
+                        setMsg('电视端已更新文件列表', 'ok');
+                      } else {
+                        const shown = removed.slice(0, 2).join('、');
+                        const more = removed.length > 2 ? ' 等 ' + removed.length + ' 个文件' : '';
+                        setMsg('电视端已删除「' + shown + '」' + more + '，列表已同步', 'ok');
+                      }
+                    }
+                    lastNames = names;
+                  }
+
                   // 电视端删除/改名/删除所有文件后，页面通过轮询自动同步；
                   // 列表未变化时跳过重绘，避免按钮闪烁或焦点丢失。
                   function loadFiles(force) {
@@ -213,6 +261,7 @@ public final class WebPage {
                       lastListKey = key;
                       hasLoaded = true;
                       renderFiles(files);
+                      syncNotice(files);
                     }).catch(() => {
                       if (!hasLoaded) {
                         fileList.innerHTML = '<div class="empty">文件列表加载失败</div>';
@@ -225,7 +274,20 @@ public final class WebPage {
                     fetch('/delete?name=' + encodeURIComponent(name), { method: 'POST' })
                       .then(r => r.json()).then(data => {
                         if (data.ok) {
-                          setMsg('已删除 ' + name, 'ok');
+                          setMsg('已删除 ' + name, 'ok', { type: 'deleted', name: name });
+                          loadFiles(true);
+                        } else {
+                          setMsg('删除失败：' + (data.message || '未知错误'), 'err');
+                        }
+                      }).catch(() => setMsg('删除失败：网络连接异常', 'err'));
+                  }
+
+                  function removeAllFiles() {
+                    if (!confirm('确定删除列表中的全部文件吗？此操作不可恢复。')) return;
+                    fetch('/delete-all', { method: 'POST' })
+                      .then(r => r.json()).then(data => {
+                        if (data.ok) {
+                          setMsg('已删除所有文件', 'ok', { type: 'deletedAll' });
                           loadFiles(true);
                         } else {
                           setMsg('删除失败：' + (data.message || '未知错误'), 'err');
@@ -260,7 +322,8 @@ public final class WebPage {
                         const isApk = file.name.toLowerCase().endsWith('.apk');
                         setMsg(isApk
                           ? '上传成功！电视端将自动打开安装器，请在电视上确认安装。'
-                          : '上传成功！文件已保存到电视，可在文件列表中查看。', 'ok');
+                          : '上传成功！文件已保存到电视，可在文件列表中查看。', 'ok',
+                          { type: 'uploaded', name: file.name });
                         loadFiles(true);
                       } else {
                         setMsg('上传失败：' + (data.message || '服务器返回 ' + xhr.status), 'err');
@@ -276,6 +339,7 @@ public final class WebPage {
                     xhr.send(form);
                   }
 
+                  deleteAllButton.onclick = removeAllFiles;
                   drop.onclick = () => { if (!uploading) input.click(); };
                   input.onchange = () => upload(input.files[0]);
                   drop.ondragover = e => { e.preventDefault(); drop.classList.add('over'); };
