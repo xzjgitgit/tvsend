@@ -10,7 +10,7 @@ android {
         applicationId 'com.tvsend.app'
         minSdk 21          // Android 5.0 (LOLLIPOP)
         targetSdk 34
-        versionCode 2
+        versionCode 3
         versionName '1.1.0'
     }
 
